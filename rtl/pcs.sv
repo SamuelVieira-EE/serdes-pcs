@@ -7,6 +7,10 @@ module pcs_tx (
     output logic serial_out
 );
     `include "tables_8b10b.svh"
+    function automatic logic [3:0] ones10(input logic [9:0] v);
+        integer i;
+        begin ones10 = 0; for (i = 0; i < 10; i = i + 1) ones10 = ones10 + v[i]; end
+    endfunction
     logic [9:0] sr, code;
     logic [3:0] n;
     logic rd;
@@ -17,7 +21,7 @@ module pcs_tx (
         if (!rst_n) begin sr <= 0; n <= 9; rd <= 0; end
         else if (tx_ready) begin
             sr <= code; n <= 0;
-            if ($countones(code) != 5) rd <= ~rd;
+            if (ones10(code) != 5) rd <= ~rd;
         end else begin sr <= sr << 1; n <= n + 1; end
 endmodule
 
@@ -27,6 +31,10 @@ module pcs_rx (
     output logic rx_k, rx_valid, locked, code_err, disp_err
 );
     `include "tables_8b10b.svh"
+    function automatic logic [3:0] ones10(input logic [9:0] v);
+        integer i;
+        begin ones10 = 0; for (i = 0; i < 10; i = i + 1) ones10 = ones10 + v[i]; end
+    endfunction
     typedef enum logic [1:0] {HUNT, CHECK, LOCKED} state_t;
     state_t st;
     logic [9:0] w, nw;
@@ -55,8 +63,8 @@ module pcs_rx (
                     rd <= (nw == 10'b0011111010);  // RD after this comma
                 end
             end else if (n == 9) begin
-                if ($countones(nw) > 5) rd <= 1;
-                else if ($countones(nw) < 5) rd <= 0;
+                if (ones10(nw) > 5) rd <= 1;
+                else if (ones10(nw) < 5) rd <= 0;
                 if (st == CHECK) begin
                     if (bad_code || bad_disp) st <= HUNT;
                     else if (comma) begin
